@@ -1,45 +1,128 @@
+                  buildConfigField 'String', 'GAME_URL', groovy.json.JsonOutput.toJson(gameUrl)
+              }
+              buildFeatures { buildConfig true }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+          }
+          GT_SOURCE_END
+          fi
+          if [ ! -f "app/src/main/AndroidManifest.xml" ]; then
+            mkdir -p "app/src/main"
+            cat > "app/src/main/AndroidManifest.xml" <<'GT_SOURCE_END'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application android:label="Gia Tộc Đại Việt" android:theme="@style/AppTheme" android:icon="@drawable/ic_clan" android:usesCleartextTraffic="false" android:allowBackup="false">
+              <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          GT_SOURCE_END
+          fi
+          if [ ! -f "app/src/main/java/vn/giatoc/daiviet/MainActivity.java" ]; then
+            mkdir -p "app/src/main/java/vn/giatoc/daiviet"
+            cat > "app/src/main/java/vn/giatoc/daiviet/MainActivity.java" <<'GT_SOURCE_END'
+          package vn.giatoc.daiviet;
 
-name: Build Gia Toc Android APK
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.os.Bundle;
+          import android.net.Uri;
+          import android.webkit.*;
+          import android.view.View;
+          import android.view.WindowInsets;
+          import android.widget.TextView;
+          import android.graphics.Color;
 
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
+          public final class MainActivity extends Activity {
+              private WebView web;
+              private Uri origin;
+              private boolean trusted(Uri u) {
+                  return u != null && "https".equalsIgnoreCase(u.getScheme()) && origin.getHost().equalsIgnoreCase(u.getHost()) && u.getPort()==origin.getPort() && u.getUserInfo()==null;
+              }
+              @Override public void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  origin=Uri.parse(BuildConfig.GAME_URL);
+                  if (!"https".equalsIgnoreCase(origin.getScheme()) || origin.getHost()==null || origin.getHost().endsWith(".invalid") || origin.getUserInfo()!=null) {
+                      TextView t=new TextView(this);t.setText("Chưa cấu hình địa chỉ game HTTPS. Sửa GAME_URL trong gradle.properties rồi build lại.");t.setTextSize(18);t.setPadding(32,48,32,32);setContentView(t);return;
+                  }
+                  web=new WebView(this);setContentView(web);
+                  web.setOnApplyWindowInsetsListener((v,insets)->{
+                      if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return WindowInsets.CONSUMED;}
+                      return insets;
+                  });
+                  web.requestApplyInsets();
+                  WebSettings settings=web.getSettings();
+                  settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                  settings.setSupportMultipleWindows(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);
+                  CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+                  web.setWebChromeClient(new WebChromeClient());
+                  web.setWebViewClient(new WebViewClient(){
+                      @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req){return !trusted(req.getUrl());}
+                      @Override public void onReceivedError(WebView view,WebResourceRequest req,WebResourceError error){if(req.isForMainFrame()&&!isFinishing()) new AlertDialog.Builder(MainActivity.this).setTitle("Không thể kết nối game").setMessage("Kiểm tra mạng Internet và địa chỉ Worker.").setPositiveButton("Thử lại",(d,w)->web.loadUrl(BuildConfig.GAME_URL)).setNegativeButton("Đóng",null).show();}
+                  });
+                  if(state==null||web.restoreState(state)==null)web.loadUrl(BuildConfig.GAME_URL);
+              }
+              @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);super.onSaveInstanceState(out);}
+              @Override protected void onPause(){if(web!=null){web.onPause();web.pauseTimers();CookieManager.getInstance().flush();}super.onPause();}
+              @Override protected void onResume(){super.onResume();if(web!=null){web.resumeTimers();web.onResume();}}
+              @Override public void onBackPressed(){if(web!=null&&web.canGoBack()){web.goBack();}else{new AlertDialog.Builder(this).setTitle("Thoát game?").setMessage("Tiến trình đã đồng bộ được giữ trên tài khoản.").setPositiveButton("Thoát",(d,w)->finish()).setNegativeButton("Ở lại",null).show();}}
+              @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
+          }
+          GT_SOURCE_END
+          fi
+          if [ ! -f "app/src/main/res/drawable/ic_clan.xml" ]; then
+            mkdir -p "app/src/main/res/drawable"
+            cat > "app/src/main/res/drawable/ic_clan.xml" <<'GT_SOURCE_END'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#6D2824" android:pathData="M0,0H108V108H0Z"/><path android:fillColor="#E9C580" android:pathData="M54,14L98,45L88,45L88,90H20V45H10ZM30,49V80H46V60H62V80H78V49Z"/><path android:fillColor="#FFF1D2" android:pathData="M54,23L79,41H29Z"/></vector>
+          GT_SOURCE_END
+          fi
+          if [ ! -f "app/src/main/res/values/styles.xml" ]; then
+            mkdir -p "app/src/main/res/values"
+            cat > "app/src/main/res/values/styles.xml" <<'GT_SOURCE_END'
+          <resources><style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">false</item><item name="android:statusBarColor">#6D2824</item><item name="android:navigationBarColor">#533625</item><item name="android:windowBackground">#FFF1D2</item><item name="android:colorAccent">#A84430</item></style></resources>
+          GT_SOURCE_END
+          fi
+          if [ ! -f "build.gradle" ]; then
+            mkdir -p "."
+            cat > "build.gradle" <<'GT_SOURCE_END'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          GT_SOURCE_END
+          fi
+          if [ ! -f "gradle.properties" ]; then
+            mkdir -p "."
+            cat > "gradle.properties" <<'GT_SOURCE_END'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          GAME_URL=https://giatoc.ntt15032001.workers.dev/
+          GT_SOURCE_END
+          fi
+          if [ ! -f "settings.gradle" ]; then
+            mkdir -p "."
+            cat > "settings.gradle" <<'GT_SOURCE_END'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'GiaTocDaiViet'
+          include ':app'
+          GT_SOURCE_END
+          fi
+          find app -type f | sort
+          test -f app/build.gradle
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Gradle
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Check Android SDK
         run: |
-          echo "Android SDK: $ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms"
-          ls "$ANDROID_HOME/build-tools"
-          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK"
+          ls "$SDK/platforms"
+          ls "$SDK/build-tools"
+          test -f "$SDK/platforms/android-35/android.jar"
           gradle --version
-
-      - name: Build APK
+      - name: Build debug APK
         run: gradle --no-daemon assembleDebug --stacktrace
-
       - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Gia-Toc-Dai-Viet-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
