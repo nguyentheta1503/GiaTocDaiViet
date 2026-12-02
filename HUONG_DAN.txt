@@ -1,0 +1,23 @@
+GIA TỘC ĐẠI VIỆT 3.4 — ANDROID
+Máy chủ đã cấu hình: https://giatoc.ntt15032001.workers.dev/
+Ứng dụng WebView yêu cầu Internet. Dùng chung tài khoản và dữ liệu D1 với game web.
+Deploy Worker Mobile 3.4 trước để có giao diện điện thoại. Giữ binding AI và DB. Không cần SQL mới.
+
+CÁCH 1 — BUILD ONLINE VỚI GITHUB ACTIONS
+1. Giải nén ZIP. Tạo repository GitHub (có thể để Private).
+2. Đưa toàn bộ nội dung thư mục giải nén vào thư mục gốc repository, gồm app/, build.gradle, settings.gradle, gradle.properties và .github/workflows/build-apk.yml. Không đưa nguyên ZIP hoặc thư mục bọc bên ngoài. Có thể dùng GitHub Desktop hoặc Git. Nếu giao diện upload bỏ qua .github, tạo riêng tệp .github/workflows/build-apk.yml bằng Add file > Create new file và chép nguyên nội dung workflow từ gói ZIP.
+3. Vào Actions > Build Gia Toc Android APK > Run workflow. Nếu GitHub yêu cầu bật Actions thì bật cho repository này.
+4. Sau khi job thành công, mở lần chạy và tải artifact Gia-Toc-Dai-Viet-3.4-APK ở mục Artifacts. Giải nén artifact để lấy app-debug.apk.
+5. Chuyển APK sang Android, cho phép cài ứng dụng từ nguồn đang mở tệp nếu được hỏi, rồi cài. Đây là APK debug để thử nghiệm, không phải bản ký release để phát hành Google Play.
+GitHub Actions có hạn mức tùy loại tài khoản/repository. Không cần kết nối tài khoản Cloudflare vào GitHub để build.
+
+CÁCH 2 — BUILD BẰNG ANDROID STUDIO
+Cài Android Studio, Android SDK Platform 35 và JDK 17. Dự án dùng AGP 8.7.3 và Gradle 8.9.
+Nếu cần Gradle wrapper, cài Gradle 8.9 rồi chạy gradle wrapper --gradle-version 8.9 tại thư mục gốc dự án.
+Mở thư mục dự án, Gradle Sync, chạy gradle assembleDebug hoặc gradlew.bat assembleDebug sau khi tạo wrapper.
+APK nằm ở app/build/outputs/apk/debug/app-debug.apk.
+
+GHI CHÚ
+Không cần sửa GAME_URL. Không có API key hoặc bí mật D1 trong dự án.
+Yêu cầu Android 8.0 trở lên (minSdk 26). Bản APK release cần được ký bằng khóa riêng được lưu giữ an toàn.
+Môi trường tạo gói không có Android SDK/Gradle và không tải được từ mạng; chưa biên dịch APK, chưa kiểm thử GitHub Actions hoặc máy Android thật. Gói này chứa mã nguồn và workflow, không chứa APK.
