@@ -1,3 +1,35 @@
+name: Build Gia Toc Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+      - name: Restore missing Android source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "app/build.gradle" ]; then
+            mkdir -p "app"
+            cat > "app/build.gradle" <<'GT_SOURCE_END'
+          plugins { id 'com.android.application' }
+          def gameUrl = providers.gradleProperty('GAME_URL').get()
+          android {
+              namespace 'vn.giatoc.daiviet'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'vn.giatoc.daiviet'
+                  minSdk 26
+                  targetSdk 35
+                  versionCode 34
+                  versionName '3.4'
                   buildConfigField 'String', 'GAME_URL', groovy.json.JsonOutput.toJson(gameUrl)
               }
               buildFeatures { buildConfig true }
@@ -126,3 +158,8 @@
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug --stacktrace
       - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gia-Toc-Dai-Viet-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
